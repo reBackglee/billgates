@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bill Gates'in Parasını Harca</title>
+    <style>
+        /* GENEL STİLLER */
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f1f2f6;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* HEADER & BAKİYE ALANI */
+        header {
+            background-color: white;
+            padding: 30px;
+            text-align: center;
+            width: 100%;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        header img {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            object-fit: cover;
+            margin-bottom: 15px;
+        }
+
+        .balance-sticky {
+            background: linear-gradient(180deg, #2ecc71, #27ae60);
+            color: white;
+            padding: 20px;
+            font-size: 2.5rem;
+            font-weight: bold;
+            position: sticky;
+            top: 0;
+            width: 100%;
+            text-align: center;
+            z-index: 1000;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        /* ÜRÜN GRID YAPISI */
+        .container {
+            max-width: 1000px;
+            width: 100%;
+            padding: 20px;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
+        }
+
+        /* ÜRÜN KARTI */
+        .product-card {
+            background: white;
+            padding: 20px;
+            text-align: center;
+            border-radius: 4px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .product-card img {
+            height: 120px;
+            object-fit: contain;
+            margin-bottom: 15px;
+        }
+
+        .product-name {
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .product-price {
+            color: #27ae60;
+            font-size: 1.1rem;
+            margin-bottom: 20px;
+        }
+
+        /* BUTONLAR VE INPUT ALANI */
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 1rem;
+            flex: 1;
+        }
+
+        .btn-sell {
+            background-color: #ff7675; /* Kırmızımsı */
+            color: white;
+        }
+        
+        .btn-buy {
+            background-color: #2ecc71; /* Yeşil */
+            color: white;
+        }
+
+        .btn:disabled {
+            background-color: #f1f2f6;
+            color: #b2bec3;
+            cursor: not-allowed;
+        }
+
+        .item-count {
+            width: 50px;
+            text-align: center;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border: 1px solid #ddd;
+            padding: 5px;
+            border-radius: 3px;
+        }
+
+        /* FATURA (RECEIPT) ALANI */
+        .receipt-container {
+            background: white;
+            width: 100%;
+            max-width: 600px;
+            padding: 30px;
+            margin: 20px auto 50px auto;
+            text-align: center;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+            display: none; /* Başlangıçta gizli, ürün alınca görünür */
+        }
+
+        .receipt-header {
+            font-size: 1.8rem;
+            font-weight: bold;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #333;
+            padding-bottom: 10px;
+        }
+
+        .receipt-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            font-size: 1.1rem;
+        }
+
+        .total-row {
+            border-top: 1px solid #333;
+            padding-top: 15px;
+            margin-top: 15px;
+            display: flex;
+            justify-content: space-between;
+            font-weight: bold;
+            font-size: 1.3rem;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <img src="https://upload.wikimedia.org/wikipedia/commons/a/a8/Bill_Gates_2017_%28cropped%29.jpg" alt="Bill Gates">
+        <h1>Bill Gates'in Parasını Harca</h1>
+    </header>
+
+    <div class="balance-sticky" id="balanceDisplay">
+        $100,000,000,000
+    </div>
+
+    <div class="container" id="productsGrid">
+        </div>
+
+    <div class="receipt-container" id="receiptSection">
+        <div class="receipt-header">Alışveriş Fişi</div>
+        <div id="receiptItems"></div>
+        <div class="total-row">
+            <span>TOPLAM</span>
+            <span id="receiptTotal">$0</span>
+        </div>
+    </div>
+
+    <script>
+        // --- VERİLER ---
+        // Hayali ürünlerin listesi
+        const products = [
+            { id: 1, name: "Big Mac", price: 2, img: "https://neal.fun/spend/images/big-mac.jpg", count: 0 },
+            { id: 2, name: "Kahve", price: 4, img: "https://neal.fun/spend/images/cup-of-coffee.jpg", count: 0 },
+            { id: 3, name: "Kitap", price: 15, img: "https://neal.fun/spend/images/book.jpg", count: 0 },
+            { id: 4, name: "Video Oyunu", price: 60, img: "https://neal.fun/spend/images/video-game.jpg", count: 0 },
+            { id: 5, name: "Akıllı Telefon", price: 1000, img: "https://neal.fun/spend/images/smartphone.jpg", count: 0 },
+            { id: 6, name: "Yarış Atı", price: 2500, img: "https://neal.fun/spend/images/horse.jpg", count: 0 },
+            { id: 7, name: "Lüks Araba", price: 75000, img: "https://neal.fun/spend/images/ferrari.jpg", count: 0 },
+            { id: 8, name: "Yat", price: 7500000, img: "https://neal.fun/spend/images/yacht.jpg", count: 0 },
+            { id: 9, name: "Gökdelen", price: 850000000, img: "https://neal.fun/spend/images/skyscraper.jpg", count: 0 },
+            { id: 10, name: "NBA Takımı", price: 2120000000, img: "https://neal.fun/spend/images/nba-team.jpg", count: 0 }
+        ];
+
+        // --- STATE (DURUM) ---
+        let initialMoney = 100000000000;
+        let currentMoney = initialMoney;
+
+        // --- SEÇİCİLER ---
+        const balanceDisplay = document.getElementById('balanceDisplay');
+        const productsGrid = document.getElementById('productsGrid');
+        const receiptSection = document.getElementById('receiptSection');
+        const receiptItems = document.getElementById('receiptItems');
+        const receiptTotal = document.getElementById('receiptTotal');
+
+        // Para formatlayıcı (Örn: $1,000,000)
+        const formatter = new Intl.NumberFormat('en-US', {
+            style: 'currency',
+            currency: 'USD',
+            maximumFractionDigits: 0
+        });
+
+        // --- BAŞLANGIÇ ---
+        function init() {
+            renderProducts();
+            updateUI();
+        }
+
+        // --- ÜRÜNLERİ EKRANA BASMA ---
+        function renderProducts() {
+            productsGrid.innerHTML = ""; // Temizle
+            
+            products.forEach(product => {
+                const card = document.createElement('div');
+                card.className = 'product-card';
+                card.innerHTML = `
+                    <img src="${product.img}" alt="${product.name}">
+                    <div class="product-name">${product.name}</div>
+                    <div class="product-price">${formatter.format(product.price)}</div>
+                    <div class="controls">
+                        <button class="btn btn-sell" onclick="sellItem(${product.id})" id="sell-${product.id}">Sell</button>
+                        <input type="text" class="item-count" value="${product.count}" readonly id="count-${product.id}">
+                        <button class="btn btn-buy" onclick="buyItem(${product.id})" id="buy-${product.id}">Buy</button>
+                    </div>
+                `;
+                productsGrid.appendChild(card);
+            });
+        }
+
+        // --- SATIN ALMA FONKSİYONU ---
+        window.buyItem = function(id) {
+            const product = products.find(p => p.id === id);
+            
+            // Eğer para yetiyorsa al
+            if (currentMoney >= product.price) {
+                currentMoney -= product.price;
+                product.count++;
+                updateUI();
+            }
+        };
+
+        // --- SATMA FONKSİYONU ---
+        window.sellItem = function(id) {
+            const product = products.find(p => p.id === id);
+
+            // Eğer elde ürün varsa sat
+            if (product.count > 0) {
+                currentMoney += product.price;
+                product.count--;
+                updateUI();
+            }
+        };
+
+        // --- ARAYÜZ GÜNCELLEME (En önemli kısım) ---
+        function updateUI() {
+            // 1. Bakiyeyi güncelle
+            balanceDisplay.textContent = formatter.format(currentMoney);
+
+            // 2. Her ürün için butonları ve adetleri kontrol et
+            products.forEach(product => {
+                const sellBtn = document.getElementById(`sell-${product.id}`);
+                const buyBtn = document.getElementById(`buy-${product.id}`);
+                const countInput = document.getElementById(`count-${product.id}`);
+
+                // Adet güncelle
+                countInput.value = product.count;
+
+                // Kural: Hiç ürün yoksa "Sell" pasif
+                sellBtn.disabled = (product.count === 0);
+
+                // Kural: Bakiye fiyattan düşükse "Buy" pasif
+                buyBtn.disabled = (product.price > currentMoney);
+            });
+
+            // 3. Fişi (Receipt) Güncelle
+            renderReceipt();
+        }
+
+        // --- FİŞ LİSTELEME ---
+        function renderReceipt() {
+            const purchasedItems = products.filter(p => p.count > 0);
+            
+            // Eğer hiç ürün alınmadıysa fişi gizle
+            if (purchasedItems.length === 0) {
+                receiptSection.style.display = "none";
+                return;
+            }
+
+            receiptSection.style.display = "block";
+            receiptItems.innerHTML = "";
+            
+            let totalSpent = 0;
+
+            purchasedItems.forEach(item => {
+                const cost = item.price * item.count;
+                totalSpent += cost;
+                
+                const row = document.createElement('div');
+                row.className = 'receipt-item';
+                row.innerHTML = `
+                    <span>${item.name} x${item.count}</span>
+                    <span>${formatter.format(cost)}</span>
+                `;
+                receiptItems.appendChild(row);
+            });
+
+            receiptTotal.textContent = formatter.format(totalSpent);
+        }
+
+        // Uygulamayı başlat
+        init();
+
+    </script>
+</body>
+</html>
